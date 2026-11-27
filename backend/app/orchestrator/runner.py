@@ -156,6 +156,7 @@ def _run_locked(g, cfg: dict, task_id: str, resume: dict | None) -> str:
                     continue
                 _record_checkpoint(g, cfg, task_id, node)
     except SimulatedCrash as e:
+        _record_checkpoint(g, cfg, task_id)
         emit(task_id, "worker.crashed", f"worker died after {e} (simulated); task left 'running' for recovery",
              level="error")
         _add_active_seconds(task_id)
@@ -169,6 +170,7 @@ def _run_locked(g, cfg: dict, task_id: str, resume: dict | None) -> str:
         emit(task_id, "task.failed", f"{type(e).__name__}", level="error")
         return "failed"
     _add_active_seconds(task_id)
+    _record_checkpoint(g, cfg, task_id)
     final = g.get_state(cfg)
     with session() as s:
         t = s.get(Task, task_id)
@@ -203,22 +205,36 @@ def _add_active_seconds(task_id: str) -> None:
         t.active_seconds = Decimal(str(round(float(t.active_seconds or 0) + time.monotonic() - start, 3)))
 
 
-def _record_checkpoint(g, cfg: dict, task_id: str, node: str) -> None:
-    st = g.get_state(cfg)
-    cid = st.config["configurable"].get("checkpoint_id")
-    v = st.values or {}
-    summary = {"queue": v.get("queue"), "findings": sorted((v.get("findings") or {}).keys()),
-               "proposals": len(v.get("proposals") or []), "halted": v.get("halted"),
-               "decisions": {k: d.get("status") for k, d in (v.get("decisions") or {}).items()}}
+def _record_checkpoint(g, cfg: dict, task_id: str, node: str | None = None) -> None:
+    """Index every LangGraph checkpoint of this thread that is not indexed yet. The node that produced the
+    checkpoint at step N is the `next` of the checkpoint at step N-1 (robust even if stream updates lag)."""
     from sqlalchemy.dialects.postgresql import insert
 
+    history = sorted(g.get_state_history({"configurable": {"thread_id": task_id}}), key=lambda st: st.metadata.get("step", -1))
     with session() as s:
-        s.execute(insert(Checkpoint).values(task_id=task_id, thread_id=task_id, checkpoint_id=cid,
-                                            step=int(st.metadata.get("step", -1)), node=node, next_nodes=list(st.next),
-                                            state_summary=summary).on_conflict_do_nothing())
+        known = set(s.execute(select(Checkpoint.checkpoint_id).where(Checkpoint.task_id == task_id)).scalars())
+    prev = None
+    new_rows = []
+    for st in history:
+        cid = st.config["configurable"].get("checkpoint_id")
+        step = int(st.metadata.get("step", -1))
+        if step >= 0 and prev is not None and cid not in known and prev.next and not prev.next[0].startswith("__"):
+            v = st.values or {}
+            summary = {"queue": v.get("queue"), "findings": sorted((v.get("findings") or {}).keys()),
+                       "proposals": len(v.get("proposals") or []), "halted": v.get("halted"),
+                       "decisions": {k: d.get("status") for k, d in (v.get("decisions") or {}).items()}}
+            new_rows.append(dict(task_id=task_id, thread_id=task_id, checkpoint_id=cid, step=step,
+                                 node=",".join(prev.next), next_nodes=list(st.next), state_summary=summary))
+        prev = st
+    with session() as s:
+        for row in new_rows:
+            inserted = s.execute(insert(Checkpoint).values(**row).on_conflict_do_nothing()
+                                 .returning(Checkpoint.id)).scalar()
+            if inserted:
+                emit(task_id, "checkpoint.saved", f"after {row['node']} (step {row['step']})",
+                     data={"checkpoint_id": row["checkpoint_id"], "node": row["node"], "step": row["step"]})
         t = s.get(Task, task_id)
         t.heartbeat_at = now()
-    emit(task_id, "checkpoint.saved", f"after {node}", data={"checkpoint_id": cid, "node": node})
 
 
 class ApprovalError(Exception):

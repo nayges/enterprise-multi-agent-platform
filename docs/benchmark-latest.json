@@ -1,0 +1,14 @@
+{
+ "tasks": 40,
+ "concurrent_clients": 8,
+ "completed": 40,
+ "wall_seconds": 7.91,
+ "tasks_per_second": 5.06,
+ "create_ms_p50": 73.3,
+ "create_ms_p95": 131.9,
+ "end_to_end_ms_p50": 1496.3,
+ "end_to_end_ms_p95": 1964.3,
+ "end_to_end_ms_mean": 1505.8,
+ "tool_calls_total": 150,
+ "note": "Single uvicorn process, 4 worker threads (8 clients, so tasks queue), PostgreSQL on the same machine, polling each task every 200 ms (adds up to ~200 ms to end-to-end). Deterministic agents, no LLM. Not a load test."
+}
