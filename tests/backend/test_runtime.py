@@ -36,7 +36,7 @@ def test_out_of_scope_and_write_and_unknown_tools_are_denied():
     c = ctx(tid, "sales")
     with pytest.raises(ToolDenied, match="scope"):
         c.call("billing.list_overdue_invoices")
-    with pytest.raises(ToolDenied, match="approval"):
+    with pytest.raises(ToolDenied, match="approval"):  # write tool called directly
         c.call("crm.update_opportunity_stage", opportunity_id="OPP-101", stage="proposal")
     with pytest.raises(ToolDenied, match="unknown"):
         c.call("shell.exec", cmd="rm -rf /")

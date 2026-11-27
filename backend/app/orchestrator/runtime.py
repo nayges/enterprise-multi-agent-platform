@@ -186,8 +186,9 @@ class ToolContext:
             self._record_denied(tool, args, "unknown tool")
             raise ToolDenied(f"unknown tool {tool}")
         if tool not in SCOPES.get(self.agent, {}).get("read", frozenset()):
-            reason = "write/restricted tools need the policy gate and an approval" if spec.is_write \
-                else f"tool not in {self.agent} agent's scope"
+            reason = ("restricted tool: no agent may call it" if spec.restricted
+                      else "write tools must be proposed, pass the policy gate and get an approval" if spec.is_write
+                      else f"tool not in {self.agent} agent's scope")
             self._record_denied(tool, args, reason)
             raise ToolDenied(reason)
         try:
