@@ -1,7 +1,7 @@
 # 5-minute demo script
 
 Setup (once): `cd backend && python -m scripts.seed --reset && uvicorn app.main:app --port 8330`, then
-`cd frontend && npm run dev` and open http://127.0.0.1:5430. The header shows **DEMO** — rule-based agents, synthetic
+`cd frontend && npm run dev` and open http://127.0.0.1:5430. The amber **Demo mode** banner says it — rule-based agents, synthetic
 data, nothing is sent anywhere.
 
 | Time | Do | Say |
