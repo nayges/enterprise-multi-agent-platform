@@ -150,7 +150,7 @@ metadata-only logs, rate/body limits, security headers.
   separate queue/worker fleet. Rate limiting is in-memory.
 - **Recovery granularity**: a crash re-runs the interrupted node; read tools are replayed from the log and writes are
   unique, but a tool with external side effects outside this system would need its own idempotency key.
-- Docker Compose was not executed; no n8n workflow is included (the inbound-event endpoint is where n8n would call in).
+- Docker Compose was not executed; no n8n workflow is included (see [workflows/README.md](workflows/README.md); the inbound-event endpoint is where n8n would call in).
 - Not production-ready: no SSO/users, no secrets manager, no load testing.
 
 ## Roadmap
