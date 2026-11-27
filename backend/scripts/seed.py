@@ -1,4 +1,5 @@
 """Reproducible demo data: migrate, optionally wipe, then create a handful of demo tasks in different states.
+Without --reset it is idempotent: nothing is created if tasks already exist.
 
     python -m scripts.seed --reset      # wipe tasks/events/checkpoints and recreate the demo tasks
 """
@@ -45,6 +46,12 @@ def main() -> None:
             c.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
             c.execute(text(f"TRUNCATE {', '.join(LG_TABLES)}"))
     created = []
+    with get_engine().connect() as c:
+        existing = c.execute(text("select count(*) from tasks")).scalar()
+    if existing and not a.reset:
+        print(json.dumps({"reset": False, "skipped": f"{existing} tasks already exist; use --reset to recreate demo data"}))
+        runner.shutdown()
+        return
     if not a.no_demo:
         for d in DEMO:
             t, _ = runner.create_task(title=d["title"], request=d["request"], requested_by="seed",

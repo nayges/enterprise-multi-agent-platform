@@ -1,0 +1,7 @@
+# Extend the default gitleaks rules; allow obvious local/test-only placeholders.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented local-only placeholders, CI-only credentials and fake test tokens"
+regexes = ['''agents_local_dev''', '''agents_ci_only''', '''change-me-local-only''', '''test-token-not-real''', '''key-0123456789abcdefghij''']

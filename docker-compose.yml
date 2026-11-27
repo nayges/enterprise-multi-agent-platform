@@ -1,0 +1,51 @@
+# Local stack: PostgreSQL + FastAPI/LangGraph backend + React frontend (nginx).
+#   cp .env.example .env   # then set POSTGRES_PASSWORD
+#   docker compose up --build      -> http://127.0.0.1:8080
+# Every published port is bound to 127.0.0.1: the unauthenticated demo must not be exposed to a network.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agents}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-agents}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agents}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      APP_MODE: ${APP_MODE:-demo}
+      # Requests arrive from the nginx container, so the loopback check is relaxed inside the compose network;
+      # the published ports below are still bound to 127.0.0.1 only.
+      DEMO_ALLOW_REMOTE: "true"
+      OPERATOR_API_KEY: ${OPERATOR_API_KEY:-}
+      APPROVER_API_KEY: ${APPROVER_API_KEY:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agents}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-agents}
+      ROUTER_PROVIDER: ${ROUTER_PROVIDER:-rules}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://127.0.0.1:8080,http://localhost:8080}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-240}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8330:8000"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  pgdata:
