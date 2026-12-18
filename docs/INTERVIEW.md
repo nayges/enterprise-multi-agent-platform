@@ -1,7 +1,6 @@
 # Interview notes: design decisions and trade-offs
 
-*Context: this project was built with an AI coding assistant under the owner's direction. These notes explain the
-design so it can be discussed and defended; they do not claim the code was written by hand.*
+*These notes explain the design so it can be discussed and defended.*
 
 **Why LangGraph?** Explicit graph + typed state + a built-in checkpointer + `interrupt()` for human-in-the-loop. The
 alternative (a hand-written state machine over a jobs table) is simpler but would re-implement checkpoint/resume.

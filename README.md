@@ -165,11 +165,6 @@ retries, PostgreSQL checkpoints, human approvals, budgets, event log, crash reco
 *Topics:* `langgraph`, `multi-agent`, `ai-agents`, `orchestration`, `fastapi`, `react`, `postgresql`,
 `human-in-the-loop`, `typescript`, `playwright`, `ai-governance`, `portfolio`
 
-## AI-assisted development
-Built with an AI coding assistant working under the owner's direction: the assistant wrote the code, tests and
-documentation, ran them and recorded the actual results above. Design decisions and trade-offs are explained in
-[docs/INTERVIEW.md](docs/INTERVIEW.md).
-
 ## More
 [CASE_STUDY.md](CASE_STUDY.md) · [BENCHMARKS.md](BENCHMARKS.md) · [docs/PORTFOLIO.md](docs/PORTFOLIO.md) ·
 [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · License: MIT ([LICENSE](LICENSE); the owner may change it).
